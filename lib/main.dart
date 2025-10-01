@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'src/providers.dart';
 import 'models/book.dart';
+import 'widgets/dialogs.dart';
 
 void main() {
   runApp(const ProviderScope(child: MyApp()));
@@ -38,7 +39,8 @@ class MyHomePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final selectedCategory = ref.watch(categoryProvider);
-    final cartCount = ref.watch(cartCountProvider);
+    final cart = ref.watch(cartProvider);
+    final cartCount = cart.length;
     final isDark = ref.watch(themeProvider);
     final searchQuery = ref.watch(searchQueryProvider);
     return Scaffold(
@@ -103,6 +105,16 @@ class MyHomePage extends ConsumerWidget {
             icon: Icon(isDark ? Icons.light_mode : Icons.dark_mode, color: Colors.white, size: 26),
             onPressed: () => ref.read(themeProvider.notifier).state = !isDark,
             tooltip: 'Toggle Theme',
+          ),
+          IconButton(
+            icon: Icon(Icons.settings, color: Colors.white, size: 26),
+            onPressed: () {
+              showDialog(
+                context: context,
+                builder: (context) => SettingsDialog(),
+              );
+            },
+            tooltip: 'Settings',
           ),
         ],
       ),
@@ -233,7 +245,7 @@ class MyHomePage extends ConsumerWidget {
                           padding: EdgeInsets.symmetric(horizontal: 16),
                           itemCount: books.length,
                           itemBuilder: (context, index) {
-                            return _bookCard(books[index], ref);
+                            return _bookCard(books[index], ref, context);
                           },
                         );
                       },
@@ -276,12 +288,31 @@ class MyHomePage extends ConsumerWidget {
               ),
             ),
           ),
+          
+          // Loading overlays
+          Consumer(
+            builder: (context, ref, child) {
+              final isCartLoading = ref.watch(cartLoadingProvider);
+              final isSearchLoading = ref.watch(searchLoadingProvider);
+              final isGeneralLoading = ref.watch(isLoadingProvider);
+              
+              if (isCartLoading) {
+                return LoadingWidget(message: 'Adding to cart...');
+              } else if (isSearchLoading) {
+                return LoadingWidget(message: 'Searching books...');
+              } else if (isGeneralLoading) {
+                return LoadingWidget(message: 'Loading...');
+              }
+              return SizedBox.shrink();
+            },
+          ),
         ],
       ),
+      floatingActionButton: _buildFloatingOptions(context, ref),
     );
   }
 
-  Widget _bookCard(Book book, WidgetRef ref) {
+  Widget _bookCard(Book book, WidgetRef ref, BuildContext context) {
     final isFavorite = ref.watch(favoritesProvider).contains(book.id);
     
     return Container(
@@ -305,8 +336,8 @@ class MyHomePage extends ConsumerWidget {
             children: [
               ClipRRect(
                 borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-                child: Image.network(
-                  book.imageUrl,
+                child: BookImage(
+                  imageUrl: book.imageUrl,
                   height: 140,
                   width: 160,
                   fit: BoxFit.cover,
@@ -316,7 +347,33 @@ class MyHomePage extends ConsumerWidget {
                 top: 8,
                 right: 8,
                 child: GestureDetector(
-                  onTap: () => ref.read(favoritesProvider.notifier).toggleFavorite(book.id),
+                  onTap: () async {
+                    if (isFavorite) {
+                      final confirmed = await AlertDialogs.showConfirmationDialog(
+                        context,
+                        title: 'Remove Favorite',
+                        content: 'Remove "${book.title}" from favorites?',
+                        confirmText: 'Remove',
+                        cancelText: 'Cancel',
+                      );
+                      
+                      if (confirmed == true) {
+                        ref.read(favoritesProvider.notifier).toggleFavorite(book.id);
+                        AlertDialogs.showInfoDialog(
+                          context,
+                          title: 'Removed',
+                          message: '${book.title} removed from favorites.',
+                        );
+                      }
+                    } else {
+                      ref.read(favoritesProvider.notifier).toggleFavorite(book.id);
+                      AlertDialogs.showSuccessDialog(
+                        context,
+                        title: 'Added to Favorites',
+                        message: '${book.title} added to favorites!',
+                      );
+                    }
+                  },
                   child: Container(
                     padding: EdgeInsets.all(6),
                     decoration: BoxDecoration(
@@ -368,9 +425,31 @@ class MyHomePage extends ConsumerWidget {
                       ),
                     ),
                     GestureDetector(
-                      onTap: () {
-                        ref.read(cartProvider.notifier).addToCart(book);
-                        // Note: ScaffoldMessenger would need context from widget build method
+                      onTap: () async {
+                        final confirmed = await AlertDialogs.showConfirmationDialog(
+                          context,
+                          title: 'Add to Cart',
+                          content: 'Add "${book.title}" to your cart?',
+                          confirmText: 'Add',
+                          cancelText: 'Cancel',
+                        );
+                        
+                        if (confirmed == true) {
+                          // Show loading
+                          ref.read(cartLoadingProvider.notifier).state = true;
+                          
+                          // Simulate loading delay
+                          await Future.delayed(Duration(milliseconds: 500));
+                          
+                          ref.read(cartProvider.notifier).addToCart(book);
+                          ref.read(cartLoadingProvider.notifier).state = false;
+                          
+                          AlertDialogs.showSuccessDialog(
+                            context,
+                            title: 'Added to Cart',
+                            message: '${book.title} has been added to your cart!',
+                          );
+                        }
                       },
                       child: Container(
                         padding: EdgeInsets.all(6),
@@ -428,28 +507,57 @@ class MyHomePage extends ConsumerWidget {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Search Books'),
+        title: Row(
+          children: [
+            Icon(Icons.search, color: Color(0xFF1A237E)),
+            SizedBox(width: 8),
+            Text('Search Books'),
+          ],
+        ),
         content: TextField(
           autofocus: true,
           decoration: InputDecoration(
             hintText: 'Enter book title or author...',
-            prefixIcon: Icon(Icons.search),
+            prefixIcon: Icon(Icons.search, color: Color(0xFF1A237E)),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: Color(0xFF1A237E)),
+            ),
           ),
-          onChanged: (value) {
-            ref.read(searchQueryProvider.notifier).state = value;
+          onChanged: (value) async {
+            if (value.isNotEmpty) {
+              ref.read(searchLoadingProvider.notifier).state = true;
+              await Future.delayed(Duration(milliseconds: 300)); // Simulate search delay
+              ref.read(searchQueryProvider.notifier).state = value;
+              ref.read(searchLoadingProvider.notifier).state = false;
+            } else {
+              ref.read(searchQueryProvider.notifier).state = '';
+            }
           },
         ),
         actions: [
           TextButton(
             onPressed: () {
               ref.read(searchQueryProvider.notifier).state = '';
+              ref.read(searchLoadingProvider.notifier).state = false;
               Navigator.pop(context);
+              AlertDialogs.showInfoDialog(
+                context,
+                title: 'Search Cleared',
+                message: 'Search has been cleared.',
+              );
             },
             child: Text('Clear'),
           ),
-          TextButton(
+          ElevatedButton(
             onPressed: () => Navigator.pop(context),
-            child: Text('Done'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Color(0xFF1A237E),
+            ),
+            child: Text('Done', style: TextStyle(color: Colors.white)),
           ),
         ],
       ),
@@ -460,10 +568,16 @@ class MyHomePage extends ConsumerWidget {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Shopping Cart'),
+        title: Row(
+          children: [
+            Icon(Icons.shopping_cart, color: Color(0xFF1A237E)),
+            SizedBox(width: 8),
+            Text('Shopping Cart'),
+          ],
+        ),
         content: Container(
           width: double.maxFinite,
-          height: 300,
+          height: 400,
           child: Consumer(
             builder: (context, ref, child) {
               final cartItems = ref.watch(cartProvider);
@@ -477,6 +591,8 @@ class MyHomePage extends ConsumerWidget {
                       Icon(Icons.shopping_cart_outlined, size: 64, color: Colors.grey),
                       SizedBox(height: 16),
                       Text('Your cart is empty'),
+                      SizedBox(height: 8),
+                      Text('Add some books to get started!', style: TextStyle(color: Colors.grey)),
                     ],
                   ),
                 );
@@ -489,56 +605,99 @@ class MyHomePage extends ConsumerWidget {
                       itemCount: cartItems.length,
                       itemBuilder: (context, index) {
                         final item = cartItems[index];
-                        return ListTile(
-                          leading: ClipRRect(
-                            borderRadius: BorderRadius.circular(8),
-                            child: Image.network(
-                              item.book.imageUrl,
-                              width: 50,
-                              height: 50,
-                              fit: BoxFit.cover,
+                        return Card(
+                          margin: EdgeInsets.symmetric(vertical: 4),
+                          child: ListTile(
+                            leading: ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child: BookImage(
+                                imageUrl: item.book.imageUrl,
+                                width: 50,
+                                height: 50,
+                                fit: BoxFit.cover,
+                              ),
                             ),
-                          ),
-                          title: Text(item.book.title),
-                          subtitle: Text('\$${item.book.price} x ${item.quantity}'),
-                          trailing: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              IconButton(
-                                icon: Icon(Icons.remove),
-                                onPressed: () {
-                                  if (item.quantity > 1) {
+                            title: Text(item.book.title, style: TextStyle(fontWeight: FontWeight.bold)),
+                            subtitle: Text('\$${item.book.price.toStringAsFixed(2)} x ${item.quantity}'),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  icon: Icon(Icons.remove_circle, color: Colors.red),
+                                  onPressed: () async {
+                                    if (item.quantity > 1) {
+                                      ref.read(cartProvider.notifier).updateQuantity(
+                                        item.book.id, 
+                                        item.quantity - 1,
+                                      );
+                                    } else {
+                                      final confirmed = await AlertDialogs.showConfirmationDialog(
+                                        context,
+                                        title: 'Remove Item',
+                                        content: 'Remove "${item.book.title}" from cart?',
+                                        confirmText: 'Remove',
+                                        cancelText: 'Cancel',
+                                      );
+                                      
+                                      if (confirmed == true) {
+                                        ref.read(cartProvider.notifier).removeFromCart(item.book.id);
+                                      }
+                                    }
+                                  },
+                                ),
+                                Container(
+                                  padding: EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: Color(0xFF1A237E).withValues(alpha: 0.1),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Text(
+                                    '${item.quantity}',
+                                    style: TextStyle(fontWeight: FontWeight.bold),
+                                  ),
+                                ),
+                                IconButton(
+                                  icon: Icon(Icons.add_circle, color: Color(0xFF1A237E)),
+                                  onPressed: () {
                                     ref.read(cartProvider.notifier).updateQuantity(
                                       item.book.id, 
-                                      item.quantity - 1,
+                                      item.quantity + 1,
                                     );
-                                  } else {
-                                    ref.read(cartProvider.notifier).removeFromCart(item.book.id);
-                                  }
-                                },
-                              ),
-                              Text('${item.quantity}'),
-                              IconButton(
-                                icon: Icon(Icons.add),
-                                onPressed: () {
-                                  ref.read(cartProvider.notifier).updateQuantity(
-                                    item.book.id, 
-                                    item.quantity + 1,
-                                  );
-                                },
-                              ),
-                            ],
+                                  },
+                                ),
+                              ],
+                            ),
                           ),
                         );
                       },
                     ),
                   ),
-                  Divider(),
-                  Text(
-                    'Total: \$${total.toStringAsFixed(2)}',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
+                  Divider(thickness: 2),
+                  Container(
+                    padding: EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Color(0xFF1A237E).withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Total:',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        Text(
+                          '\$${total.toStringAsFixed(2)}',
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF1A237E),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
@@ -548,22 +707,63 @@ class MyHomePage extends ConsumerWidget {
         ),
         actions: [
           TextButton(
-            onPressed: () {
-              ref.read(cartProvider.notifier).clearCart();
-              Navigator.pop(context);
+            onPressed: () async {
+              final confirmed = await AlertDialogs.showConfirmationDialog(
+                context,
+                title: 'Clear Cart',
+                content: 'Are you sure you want to remove all items from your cart?',
+                confirmText: 'Clear',
+                cancelText: 'Cancel',
+              );
+              
+              if (confirmed == true) {
+                ref.read(cartProvider.notifier).clearCart();
+                Navigator.pop(context);
+                AlertDialogs.showInfoDialog(
+                  context,
+                  title: 'Cart Cleared',
+                  message: 'All items have been removed from your cart.',
+                );
+              }
             },
             child: Text('Clear Cart'),
           ),
           ElevatedButton(
-            onPressed: () {
-              // Checkout functionality would go here
-              Navigator.pop(context);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('Checkout functionality coming soon!'),
-                  backgroundColor: Color(0xFF1A237E),
-                ),
+            onPressed: () async {
+              final cartItems = ref.read(cartProvider);
+              if (cartItems.isEmpty) {
+                AlertDialogs.showErrorDialog(
+                  context,
+                  title: 'Empty Cart',
+                  message: 'Please add items to your cart before checkout.',
+                );
+                return;
+              }
+              
+              final confirmed = await AlertDialogs.showConfirmationDialog(
+                context,
+                title: 'Checkout',
+                content: 'Proceed with checkout for ${cartItems.length} items?',
+                confirmText: 'Checkout',
+                cancelText: 'Cancel',
               );
+              
+              if (confirmed == true) {
+                Navigator.pop(context);
+                
+                // Show loading
+                ref.read(isLoadingProvider.notifier).state = true;
+                await Future.delayed(Duration(seconds: 2)); // Simulate checkout
+                ref.read(isLoadingProvider.notifier).state = false;
+                
+                // Clear cart and show success
+                ref.read(cartProvider.notifier).clearCart();
+                AlertDialogs.showSuccessDialog(
+                  context,
+                  title: 'Order Placed!',
+                  message: 'Your order has been placed successfully. Thank you for your purchase!',
+                );
+              }
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: Color(0xFF1A237E),
@@ -572,6 +772,266 @@ class MyHomePage extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+
+  // Local stateful widget - Floating Action Button with options
+  Widget _buildFloatingOptions(BuildContext context, WidgetRef ref) {
+    return FloatingActionButton.extended(
+      onPressed: () => _showOptionsBottomSheet(context, ref),
+      backgroundColor: Color(0xFF1A237E),
+      foregroundColor: Colors.white,
+      icon: Icon(Icons.more_vert),
+      label: Text('Options'),
+    );
+  }
+
+  void _showOptionsBottomSheet(BuildContext context, WidgetRef ref) {
+    showModalBottomSheet(
+      context: context,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) => Container(
+        padding: EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: Colors.grey[300],
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            SizedBox(height: 20),
+            Text(
+              'Quick Actions',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF1A237E),
+              ),
+            ),
+            SizedBox(height: 20),
+            _buildOptionTile(
+              context,
+              ref,
+              icon: Icons.favorite,
+              title: 'View Favorites',
+              subtitle: 'See your favorite books',
+              onTap: () => _showFavoritesDialog(context, ref),
+            ),
+            _buildOptionTile(
+              context,
+              ref,
+              icon: Icons.refresh,
+              title: 'Refresh Books',
+              subtitle: 'Reload book catalog',
+              onTap: () => _refreshBooks(context, ref),
+            ),
+            _buildOptionTile(
+              context,
+              ref,
+              icon: Icons.image,
+              title: 'Book Gallery',
+              subtitle: 'View book images',
+              onTap: () => _showImageGallery(context, ref),
+            ),
+            _buildOptionTile(
+              context,
+              ref,
+              icon: Icons.info,
+              title: 'About App',
+              subtitle: 'App information',
+              onTap: () => _showAboutDialog(context),
+            ),
+            SizedBox(height: 20),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildOptionTile(
+    BuildContext context,
+    WidgetRef ref, {
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    return Card(
+      margin: EdgeInsets.symmetric(vertical: 4),
+      child: ListTile(
+        leading: CircleAvatar(
+          backgroundColor: Color(0xFF1A237E).withValues(alpha: 0.1),
+          child: Icon(icon, color: Color(0xFF1A237E)),
+        ),
+        title: Text(title, style: TextStyle(fontWeight: FontWeight.bold)),
+        subtitle: Text(subtitle),
+        trailing: Icon(Icons.arrow_forward_ios, size: 16),
+        onTap: () {
+          Navigator.pop(context);
+          onTap();
+        },
+      ),
+    );
+  }
+
+  void _showFavoritesDialog(BuildContext context, WidgetRef ref) {
+    final favorites = ref.read(favoritesProvider);
+    final books = ref.read(booksProvider);
+    final favoriteBooks = books.where((book) => favorites.contains(book.id)).toList();
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Row(
+          children: [
+            Icon(Icons.favorite, color: Colors.red),
+            SizedBox(width: 8),
+            Text('Favorite Books'),
+          ],
+        ),
+        content: Container(
+          width: double.maxFinite,
+          height: 300,
+          child: favoriteBooks.isEmpty
+              ? Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.favorite_border, size: 64, color: Colors.grey),
+                      SizedBox(height: 16),
+                      Text('No favorites yet'),
+                      Text('Add some books to favorites!', style: TextStyle(color: Colors.grey)),
+                    ],
+                  ),
+                )
+              : ListView.builder(
+                  itemCount: favoriteBooks.length,
+                  itemBuilder: (context, index) {
+                    final book = favoriteBooks[index];
+                    return Card(
+                      child: ListTile(
+                        leading: ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: BookImage(
+                            imageUrl: book.imageUrl,
+                            width: 50,
+                            height: 50,
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                        title: Text(book.title, style: TextStyle(fontWeight: FontWeight.bold)),
+                        subtitle: Text(book.author),
+                        trailing: Text(
+                          '\$${book.price.toStringAsFixed(2)}',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF1A237E),
+                          ),
+                        ),
+                        onTap: () {
+                          AlertDialogs.showImageDialog(
+                            context,
+                            title: book.title,
+                            imagePath: book.imageUrl,
+                            description: 'Author: ${book.author}\nPrice: \$${book.price.toStringAsFixed(2)}',
+                          );
+                        },
+                      ),
+                    );
+                  },
+                ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _refreshBooks(BuildContext context, WidgetRef ref) async {
+    ref.read(isLoadingProvider.notifier).state = true;
+    await Future.delayed(Duration(seconds: 1)); // Simulate refresh
+    ref.read(isLoadingProvider.notifier).state = false;
+    
+    AlertDialogs.showSuccessDialog(
+      context,
+      title: 'Refreshed',
+      message: 'Book catalog has been refreshed!',
+    );
+  }
+
+  void _showImageGallery(BuildContext context, WidgetRef ref) {
+    final books = ref.read(booksProvider);
+    
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Row(
+          children: [
+            Icon(Icons.photo_library, color: Color(0xFF1A237E)),
+            SizedBox(width: 8),
+            Text('Book Gallery'),
+          ],
+        ),
+        content: Container(
+          width: double.maxFinite,
+          height: 300,
+          child: GridView.builder(
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              crossAxisSpacing: 8,
+              mainAxisSpacing: 8,
+              childAspectRatio: 0.75,
+            ),
+            itemCount: books.length,
+            itemBuilder: (context, index) {
+              final book = books[index];
+              return GestureDetector(
+                onTap: () {
+                  AlertDialogs.showImageDialog(
+                    context,
+                    title: book.title,
+                    imagePath: book.imageUrl,
+                    description: 'Author: ${book.author}\nPrice: \$${book.price.toStringAsFixed(2)}',
+                  );
+                },
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: BookImage(
+                    imageUrl: book.imageUrl,
+                    width: double.infinity,
+                    height: double.infinity,
+                    fit: BoxFit.cover,
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showAboutDialog(BuildContext context) {
+    AlertDialogs.showInfoDialog(
+      context,
+      title: 'About BookShelf',
+      message: 'BookShelf v1.0\n\nA modern book store app built with Flutter and Riverpod.\n\nFeatures:\n• Browse books by category\n• Add to cart and favorites\n• Search functionality\n• Dark/Light theme\n• Beautiful glassmorphism UI',
     );
   }
 }

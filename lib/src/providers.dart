@@ -109,11 +109,59 @@ final cartTotalProvider = Provider<double>((ref) {
   return cartItems.fold(0.0, (total, item) => total + (item.book.price * item.quantity));
 });
 
-// Cart count provider
-final cartCountProvider = Provider<int>((ref) {
-  final cartItems = ref.watch(cartProvider);
-  return cartItems.fold(0, (total, item) => total + item.quantity);
+// Loading states provider
+final isLoadingProvider = StateProvider<bool>((ref) => false);
+final searchLoadingProvider = StateProvider<bool>((ref) => false);
+final cartLoadingProvider = StateProvider<bool>((ref) => false);
+
+// Settings/Options provider
+final settingsProvider = StateNotifierProvider<SettingsNotifier, AppSettings>((ref) {
+  return SettingsNotifier();
 });
+
+// Alert/Dialog state provider
+final showDialogProvider = StateProvider<DialogType?>((ref) => null);
+
+enum DialogType {
+  confirmation,
+  info,
+  error,
+  success,
+  loading,
+  options,
+}
+
+class AppSettings {
+  final bool notifications;
+  final bool autoDownload;
+  final String language;
+  final double fontSize;
+  final bool darkMode;
+
+  AppSettings({
+    this.notifications = true,
+    this.autoDownload = false,
+    this.language = 'English',
+    this.fontSize = 14.0,
+    this.darkMode = false,
+  });
+
+  AppSettings copyWith({
+    bool? notifications,
+    bool? autoDownload,
+    String? language,
+    double? fontSize,
+    bool? darkMode,
+  }) {
+    return AppSettings(
+      notifications: notifications ?? this.notifications,
+      autoDownload: autoDownload ?? this.autoDownload,
+      language: language ?? this.language,
+      fontSize: fontSize ?? this.fontSize,
+      darkMode: darkMode ?? this.darkMode,
+    );
+  }
+}
 
 // Cart notifier
 class CartNotifier extends StateNotifier<List<CartItem>> {
@@ -174,5 +222,34 @@ class FavoritesNotifier extends StateNotifier<Set<String>> {
 
   bool isFavorite(String bookId) {
     return state.contains(bookId);
+  }
+}
+
+// Settings notifier
+class SettingsNotifier extends StateNotifier<AppSettings> {
+  SettingsNotifier() : super(AppSettings());
+
+  void updateNotifications(bool enabled) {
+    state = state.copyWith(notifications: enabled);
+  }
+
+  void updateAutoDownload(bool enabled) {
+    state = state.copyWith(autoDownload: enabled);
+  }
+
+  void updateLanguage(String language) {
+    state = state.copyWith(language: language);
+  }
+
+  void updateFontSize(double size) {
+    state = state.copyWith(fontSize: size);
+  }
+
+  void updateDarkMode(bool enabled) {
+    state = state.copyWith(darkMode: enabled);
+  }
+
+  void resetSettings() {
+    state = AppSettings();
   }
 }
