@@ -5,10 +5,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'src/providers.dart';
 import 'models/book.dart';
 import 'widgets/dialogs.dart';
+import 'pages/book_detail_page.dart';
+import 'services/storage_service.dart';
+import 'services/database_service.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  
+  // Initialize storage service
+  await StorageService.instance.init();
+  
+  // Initialize database
+  await DatabaseService.instance.database;
+  
   runApp(const ProviderScope(child: MyApp()));
-
 }
 
 class MyApp extends ConsumerWidget {
@@ -18,8 +28,18 @@ class MyApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isDark = ref.watch(themeProvider);
+    
+    // Load saved theme from storage
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final storage = StorageService.instance;
+      final savedDarkMode = storage.getDarkMode();
+      if (savedDarkMode != isDark) {
+        ref.read(themeProvider.notifier).state = savedDarkMode;
+      }
+    });
+    
     return MaterialApp(
-      title: 'Flutter Demo',
+      title: 'BookShelf App',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
@@ -28,7 +48,21 @@ class MyApp extends ConsumerWidget {
         ),
         useMaterial3: true,
       ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
+      // Named routes
+      initialRoute: '/',
+      routes: {
+        '/': (context) => const MyHomePage(title: 'BookShelf Home'),
+      },
+      onGenerateRoute: (settings) {
+        // Handle routes with parameters
+        if (settings.name == '/book-detail') {
+          final book = settings.arguments as Book;
+          return MaterialPageRoute(
+            builder: (context) => BookDetailPage(book: book),
+          );
+        }
+        return null;
+      },
     );
   }
 }
@@ -315,21 +349,30 @@ class MyHomePage extends ConsumerWidget {
   Widget _bookCard(Book book, WidgetRef ref, BuildContext context) {
     final isFavorite = ref.watch(favoritesProvider).contains(book.id);
     
-    return Container(
-      width: 160,
-      margin: EdgeInsets.only(right: 16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black12,
-            blurRadius: 8,
-            offset: Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
+    return GestureDetector(
+      onTap: () {
+        // Navigate to book detail page using named route and passing data
+        Navigator.pushNamed(
+          context,
+          '/book-detail',
+          arguments: book,
+        );
+      },
+      child: Container(
+        width: 160,
+        margin: EdgeInsets.only(right: 16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black12,
+              blurRadius: 8,
+              offset: Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Stack(
@@ -470,6 +513,7 @@ class MyHomePage extends ConsumerWidget {
             ),
           ),
         ],
+      ),
       ),
     );
   }

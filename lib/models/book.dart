@@ -17,6 +17,53 @@ class Book {
     required this.description,
   });
 
+  // JSON serialization - for parsing API responses
+  factory Book.fromJson(Map<String, dynamic> json) {
+    return Book(
+      id: json['id'] ?? '',
+      title: json['title'] ?? 'Unknown',
+      author: json['author'] ?? 'Unknown',
+      imageUrl: json['imageUrl'] ?? 'https://via.placeholder.com/150',
+      price: (json['price'] as num?)?.toDouble() ?? 0.0,
+      category: json['category'] ?? 'General',
+      description: json['description'] ?? '',
+    );
+  }
+
+  // JSON deserialization - for sending to API
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'title': title,
+      'author': author,
+      'imageUrl': imageUrl,
+      'price': price,
+      'category': category,
+      'description': description,
+    };
+  }
+
+  // Copy with method for immutability
+  Book copyWith({
+    String? id,
+    String? title,
+    String? author,
+    String? imageUrl,
+    double? price,
+    String? category,
+    String? description,
+  }) {
+    return Book(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      author: author ?? this.author,
+      imageUrl: imageUrl ?? this.imageUrl,
+      price: price ?? this.price,
+      category: category ?? this.category,
+      description: description ?? this.description,
+    );
+  }
+
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
@@ -25,6 +72,11 @@ class Book {
 
   @override
   int get hashCode => id.hashCode;
+  
+  @override
+  String toString() {
+    return 'Book{id: $id, title: $title, author: $author, price: $price}';
+  }
 }
 
 class CartItem {

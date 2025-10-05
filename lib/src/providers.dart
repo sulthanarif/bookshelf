@@ -1,5 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/book.dart';
+import '../services/api_service.dart';
+import '../services/database_service.dart';
+import '../services/storage_service.dart';
+
+// Service providers
+final apiServiceProvider = Provider<ApiService>((ref) => ApiService());
+final databaseServiceProvider = Provider<DatabaseService>((ref) => DatabaseService.instance);
+final storageServiceProvider = Provider<StorageService>((ref) => StorageService.instance);
 
 // Theme provider - navy blue theme
 final themeProvider = StateProvider<bool>((ref) => false);
@@ -10,8 +18,8 @@ final categoryProvider = StateProvider<String>((ref) => 'All');
 // Search query provider
 final searchQueryProvider = StateProvider<String>((ref) => '');
 
-// Books data provider
-final booksProvider = Provider<List<Book>>((ref) {
+// Books data provider - using local data as fallback
+final localBooksProvider = Provider<List<Book>>((ref) {
   return [
     Book(
       id: '1',
@@ -68,6 +76,29 @@ final booksProvider = Provider<List<Book>>((ref) {
       description: 'Magical adventures of a young wizard.',
     ),
   ];
+});
+
+// API Books provider - fetches from REST API
+final apiBooksProvider = FutureProvider<List<Book>>((ref) async {
+  final apiService = ref.read(apiServiceProvider);
+  try {
+    return await apiService.fetchBooks();
+  } catch (e) {
+    print('Error fetching books from API: $e');
+    return [];
+  }
+});
+
+// Combined books provider - uses API data if available, otherwise local data
+final booksProvider = Provider<List<Book>>((ref) {
+  final apiBooks = ref.watch(apiBooksProvider);
+  final localBooks = ref.watch(localBooksProvider);
+  
+  return apiBooks.when(
+    data: (books) => books.isEmpty ? localBooks : books,
+    loading: () => localBooks,
+    error: (_, __) => localBooks,
+  );
 });
 
 // Filtered books provider

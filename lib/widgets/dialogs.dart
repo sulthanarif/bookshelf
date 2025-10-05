@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../src/providers.dart';
+import '../services/storage_service.dart';
 
 class AlertDialogs {
   // Confirmation Dialog
@@ -245,6 +246,7 @@ class _SettingsDialogState extends ConsumerState<SettingsDialog> {
               activeColor: Color(0xFF1A237E),
               onChanged: (value) {
                 ref.read(settingsProvider.notifier).updateNotifications(value);
+                StorageService.instance.setNotifications(value);
               },
             ),
             
@@ -256,6 +258,7 @@ class _SettingsDialogState extends ConsumerState<SettingsDialog> {
               activeColor: Color(0xFF1A237E),
               onChanged: (value) {
                 ref.read(settingsProvider.notifier).updateAutoDownload(value);
+                StorageService.instance.setAutoDownload(value);
               },
             ),
             
@@ -274,6 +277,7 @@ class _SettingsDialogState extends ConsumerState<SettingsDialog> {
                 onChanged: (value) {
                   if (value != null) {
                     ref.read(settingsProvider.notifier).updateLanguage(value);
+                    StorageService.instance.setLanguage(value);
                   }
                 },
               ),
@@ -294,6 +298,7 @@ class _SettingsDialogState extends ConsumerState<SettingsDialog> {
                     activeColor: Color(0xFF1A237E),
                     onChanged: (value) {
                       ref.read(settingsProvider.notifier).updateFontSize(value);
+                      StorageService.instance.setFontSize(value);
                     },
                   ),
                 ],
@@ -309,6 +314,7 @@ class _SettingsDialogState extends ConsumerState<SettingsDialog> {
               onChanged: (value) {
                 ref.read(settingsProvider.notifier).updateDarkMode(value);
                 ref.read(themeProvider.notifier).state = value;
+                StorageService.instance.setDarkMode(value);
               },
             ),
           ],
