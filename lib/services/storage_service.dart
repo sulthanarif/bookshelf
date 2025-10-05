@@ -89,6 +89,40 @@ class StorageService {
     return prefs.getBool('firstTime') ?? true;
   }
   
+  // Search history
+  Future<void> addSearchHistory(String query) async {
+    if (query.trim().isEmpty) return;
+    
+    List<String> history = getSearchHistory();
+    
+    // Remove if already exists (to move to top)
+    history.remove(query);
+    
+    // Add to beginning
+    history.insert(0, query);
+    
+    // Keep only last 10 searches
+    if (history.length > 10) {
+      history = history.sublist(0, 10);
+    }
+    
+    await prefs.setStringList('searchHistory', history);
+  }
+  
+  List<String> getSearchHistory() {
+    return prefs.getStringList('searchHistory') ?? [];
+  }
+  
+  Future<void> clearSearchHistory() async {
+    await prefs.remove('searchHistory');
+  }
+  
+  Future<void> removeSearchHistoryItem(String query) async {
+    List<String> history = getSearchHistory();
+    history.remove(query);
+    await prefs.setStringList('searchHistory', history);
+  }
+  
   // Clear all data
   Future<void> clearAll() async {
     await prefs.clear();
