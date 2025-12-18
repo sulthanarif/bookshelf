@@ -1,13 +1,18 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/book.dart';
+import '../models/address.dart';
 import '../services/api_service.dart';
 import '../services/database_service.dart';
 import '../services/storage_service.dart';
 
 // Service providers
 final apiServiceProvider = Provider<ApiService>((ref) => ApiService());
-final databaseServiceProvider = Provider<DatabaseService>((ref) => DatabaseService.instance);
-final storageServiceProvider = Provider<StorageService>((ref) => StorageService.instance);
+final databaseServiceProvider = Provider<DatabaseService>(
+  (ref) => DatabaseService.instance,
+);
+final storageServiceProvider = Provider<StorageService>(
+  (ref) => StorageService.instance,
+);
 
 // Theme provider - navy blue theme
 final themeProvider = StateProvider<bool>((ref) => false);
@@ -78,26 +83,28 @@ final localBooksProvider = Provider<List<Book>>((ref) {
   ];
 });
 
-// API Books provider - fetches from REST API
+// API Books provider - fetches from REST API (backend database)
 final apiBooksProvider = FutureProvider<List<Book>>((ref) async {
   final apiService = ref.read(apiServiceProvider);
   try {
-    return await apiService.fetchBooks();
+    // Always fetch from backend API (connected to MySQL database)
+    final books = await apiService.fetchBooks();
+    return books;
   } catch (e) {
     print('Error fetching books from API: $e');
+    // Return empty list on error, forcing user to check connection
     return [];
   }
 });
 
-// Combined books provider - uses API data if available, otherwise local data
+// Combined books provider - uses API data (from database)
 final booksProvider = Provider<List<Book>>((ref) {
   final apiBooks = ref.watch(apiBooksProvider);
-  final localBooks = ref.watch(localBooksProvider);
-  
+
   return apiBooks.when(
-    data: (books) => books.isEmpty ? localBooks : books,
-    loading: () => localBooks,
-    error: (_, __) => localBooks,
+    data: (books) => books,
+    loading: () => [], // Show loading state
+    error: (_, __) => [], // Show error state
   );
 });
 
@@ -111,14 +118,20 @@ final filteredBooksProvider = Provider<List<Book>>((ref) {
 
   // Filter by category
   if (category != 'All') {
-    filteredBooks = filteredBooks.where((book) => book.category == category).toList();
+    filteredBooks = filteredBooks
+        .where((book) => book.category == category)
+        .toList();
   }
 
   // Filter by search query
   if (searchQuery.isNotEmpty) {
-    filteredBooks = filteredBooks.where((book) =>
-        book.title.toLowerCase().contains(searchQuery) ||
-        book.author.toLowerCase().contains(searchQuery)).toList();
+    filteredBooks = filteredBooks
+        .where(
+          (book) =>
+              book.title.toLowerCase().contains(searchQuery) ||
+              book.author.toLowerCase().contains(searchQuery),
+        )
+        .toList();
   }
 
   return filteredBooks;
@@ -130,14 +143,19 @@ final cartProvider = StateNotifierProvider<CartNotifier, List<CartItem>>((ref) {
 });
 
 // Favorites provider
-final favoritesProvider = StateNotifierProvider<FavoritesNotifier, Set<String>>((ref) {
-  return FavoritesNotifier();
-});
+final favoritesProvider = StateNotifierProvider<FavoritesNotifier, Set<String>>(
+  (ref) {
+    return FavoritesNotifier();
+  },
+);
 
 // Cart total provider
 final cartTotalProvider = Provider<double>((ref) {
   final cartItems = ref.watch(cartProvider);
-  return cartItems.fold(0.0, (total, item) => total + (item.book.price * item.quantity));
+  return cartItems.fold(
+    0.0,
+    (total, item) => total + (item.book.price * item.quantity),
+  );
 });
 
 // Loading states provider
@@ -146,21 +164,16 @@ final searchLoadingProvider = StateProvider<bool>((ref) => false);
 final cartLoadingProvider = StateProvider<bool>((ref) => false);
 
 // Settings/Options provider
-final settingsProvider = StateNotifierProvider<SettingsNotifier, AppSettings>((ref) {
+final settingsProvider = StateNotifierProvider<SettingsNotifier, AppSettings>((
+  ref,
+) {
   return SettingsNotifier();
 });
 
 // Alert/Dialog state provider
 final showDialogProvider = StateProvider<DialogType?>((ref) => null);
 
-enum DialogType {
-  confirmation,
-  info,
-  error,
-  success,
-  loading,
-  options,
-}
+enum DialogType { confirmation, info, error, success, loading, options }
 
 class AppSettings {
   final bool notifications;
@@ -194,13 +207,28 @@ class AppSettings {
   }
 }
 
+// Addresses (backend stored)
+final addressesProvider =
+    FutureProvider.family<List<AddressModel>, int>((ref, userId) async {
+  final api = ref.read(apiServiceProvider);
+  final data = await api.fetchAddresses(userId);
+  return data.map((json) => AddressModel.fromJson(json)).toList();
+});
+
+// Orders history
+final ordersProvider =
+    FutureProvider.family<List<dynamic>, int>((ref, userId) async {
+  final api = ref.read(apiServiceProvider);
+  return api.getUserOrders(userId);
+});
+
 // Cart notifier
 class CartNotifier extends StateNotifier<List<CartItem>> {
   CartNotifier() : super([]);
 
   void addToCart(Book book) {
     final existingIndex = state.indexWhere((item) => item.book.id == book.id);
-    
+
     if (existingIndex >= 0) {
       // Increase quantity
       final updatedItems = [...state];
@@ -230,7 +258,7 @@ class CartNotifier extends StateNotifier<List<CartItem>> {
       }
       return item;
     }).toList();
-    
+
     state = updatedItems;
   }
 

@@ -72,7 +72,7 @@ class Book {
 
   @override
   int get hashCode => id.hashCode;
-  
+
   @override
   String toString() {
     return 'Book{id: $id, title: $title, author: $author, price: $price}';
@@ -83,15 +83,9 @@ class CartItem {
   final Book book;
   final int quantity;
 
-  CartItem({
-    required this.book,
-    required this.quantity,
-  });
+  CartItem({required this.book, required this.quantity});
 
-  CartItem copyWith({
-    Book? book,
-    int? quantity,
-  }) {
+  CartItem copyWith({Book? book, int? quantity}) {
     return CartItem(
       book: book ?? this.book,
       quantity: quantity ?? this.quantity,

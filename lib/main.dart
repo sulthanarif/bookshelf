@@ -2,20 +2,26 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'src/providers.dart';
 import 'models/book.dart';
+import 'pages/splash_screen.dart';
+import 'pages/login_page.dart';
+import 'pages/register_page.dart';
 import 'pages/modern_home_page.dart';
 import 'pages/modern_book_detail_page.dart';
+import 'pages/history_page.dart';
+import 'pages/checkout_page.dart';
+import 'pages/my_addresses_page.dart';
 import 'services/storage_service.dart';
 import 'services/database_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  
+
   // Initialize storage service
   await StorageService.instance.init();
-  
+
   // Initialize database
   await DatabaseService.instance.database;
-  
+
   runApp(const ProviderScope(child: MyApp()));
 }
 
@@ -25,7 +31,7 @@ class MyApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isDark = ref.watch(themeProvider);
-    
+
     // Load saved theme from storage
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final storage = StorageService.instance;
@@ -34,7 +40,7 @@ class MyApp extends ConsumerWidget {
         ref.read(themeProvider.notifier).state = savedDarkMode;
       }
     });
-    
+
     return MaterialApp(
       title: 'BookShelf App',
       debugShowCheckedModeBanner: false,
@@ -48,7 +54,9 @@ class MyApp extends ConsumerWidget {
         useMaterial3: true,
         cardTheme: CardThemeData(
           elevation: 0,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
           color: Colors.white,
         ),
         appBarTheme: AppBarTheme(
@@ -69,7 +77,9 @@ class MyApp extends ConsumerWidget {
         useMaterial3: true,
         cardTheme: CardThemeData(
           elevation: 0,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
           color: Color(0xFF1E293B),
         ),
         appBarTheme: AppBarTheme(
@@ -83,7 +93,13 @@ class MyApp extends ConsumerWidget {
       themeMode: isDark ? ThemeMode.dark : ThemeMode.light,
       initialRoute: '/',
       routes: {
-        '/': (context) => const ModernHomePage(),
+        '/': (context) => const SplashScreen(),
+        '/login': (context) => const LoginPage(),
+        '/register': (context) => const RegisterPage(),
+        '/home': (context) => const ModernHomePage(),
+        '/checkout': (context) => const CheckoutPage(),
+        '/history': (context) => const HistoryPage(),
+        '/addresses': (context) => const MyAddressesPage(),
       },
       onGenerateRoute: (settings) {
         if (settings.name == '/book-detail') {

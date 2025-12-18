@@ -4,17 +4,64 @@ import '../models/book.dart';
 import '../widgets/dialogs.dart';
 import '../src/providers.dart';
 import '../services/database_service.dart';
+import '../services/auth_service.dart';
 
 class ModernBookDetailPage extends ConsumerWidget {
   final Book book;
-  
+
   const ModernBookDetailPage({super.key, required this.book});
-  
+
+  void _requireAuth(BuildContext context, WidgetRef ref, VoidCallback action) {
+    final authState = ref.read(authProvider);
+
+    if (authState.isAuthenticated) {
+      action();
+    } else {
+      showDialog(
+        context: context,
+        builder: (context) => AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          title: Row(
+            children: [
+              Icon(Icons.lock_outline, color: Color(0xFF6366F1)),
+              SizedBox(width: 12),
+              Text('Login Required'),
+            ],
+          ),
+          content: Text('Please login to access this feature'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.pop(context);
+                Navigator.pop(context);
+                Navigator.pushNamed(context, '/login');
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Color(0xFF6366F1),
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: Text('Login'),
+            ),
+          ],
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isFavorite = ref.watch(favoritesProvider).contains(book.id);
     final isDark = ref.watch(themeProvider);
-    
+
     return Scaffold(
       body: CustomScrollView(
         slivers: [
@@ -60,26 +107,34 @@ class ModernBookDetailPage extends ConsumerWidget {
                     color: isFavorite ? Colors.red : null,
                   ),
                   onPressed: () async {
-                    ref.read(favoritesProvider.notifier).toggleFavorite(book.id);
-                    if (isFavorite) {
-                      await DatabaseService.instance.removeFavorite(book.id);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('Removed from favorites'),
-                          behavior: SnackBarBehavior.floating,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                        ),
-                      );
-                    } else {
-                      await DatabaseService.instance.addFavorite(book);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('Added to favorites'),
-                          behavior: SnackBarBehavior.floating,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                        ),
-                      );
-                    }
+                    _requireAuth(context, ref, () async {
+                      ref
+                          .read(favoritesProvider.notifier)
+                          .toggleFavorite(book.id);
+                      if (isFavorite) {
+                        await DatabaseService.instance.removeFavorite(book.id);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('Removed from favorites'),
+                            behavior: SnackBarBehavior.floating,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                        );
+                      } else {
+                        await DatabaseService.instance.addFavorite(book);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('Added to favorites'),
+                            behavior: SnackBarBehavior.floating,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                        );
+                      }
+                    });
                   },
                 ),
               ),
@@ -153,7 +208,11 @@ class ModernBookDetailPage extends ConsumerWidget {
                   SizedBox(height: 12),
                   Row(
                     children: [
-                      Icon(Icons.person_outline_rounded, size: 18, color: Colors.grey[600]),
+                      Icon(
+                        Icons.person_outline_rounded,
+                        size: 18,
+                        color: Colors.grey[600],
+                      ),
                       SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -167,7 +226,7 @@ class ModernBookDetailPage extends ConsumerWidget {
                       ),
                     ],
                   ),
-                  
+
                   SizedBox(height: 24),
 
                   // Category and Price Card
@@ -201,7 +260,7 @@ class ModernBookDetailPage extends ConsumerWidget {
                             ),
                             SizedBox(height: 4),
                             Text(
-                              '\$${book.price.toStringAsFixed(2)}',
+                              'Rp ${book.price.toStringAsFixed(2)}',
                               style: TextStyle(
                                 color: Colors.white,
                                 fontSize: 32,
@@ -211,7 +270,10 @@ class ModernBookDetailPage extends ConsumerWidget {
                           ],
                         ),
                         Container(
-                          padding: EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 12,
+                          ),
                           decoration: BoxDecoration(
                             color: Colors.white.withValues(alpha: 0.2),
                             borderRadius: BorderRadius.circular(15),
@@ -221,7 +283,11 @@ class ModernBookDetailPage extends ConsumerWidget {
                           ),
                           child: Row(
                             children: [
-                              Icon(Icons.category_outlined, color: Colors.white, size: 18),
+                              Icon(
+                                Icons.category_outlined,
+                                color: Colors.white,
+                                size: 18,
+                              ),
                               SizedBox(width: 8),
                               Text(
                                 book.category,
@@ -278,12 +344,27 @@ class ModernBookDetailPage extends ConsumerWidget {
                     ),
                   ),
                   SizedBox(height: 16),
-                  
-                  _infoCard('Author', book.author, Icons.person_rounded, isDark),
+
+                  _infoCard(
+                    'Author',
+                    book.author,
+                    Icons.person_rounded,
+                    isDark,
+                  ),
                   SizedBox(height: 12),
-                  _infoCard('Category', book.category, Icons.category_rounded, isDark),
+                  _infoCard(
+                    'Category',
+                    book.category,
+                    Icons.category_rounded,
+                    isDark,
+                  ),
                   SizedBox(height: 12),
-                  _infoCard('Price', '\$${book.price.toStringAsFixed(2)}', Icons.attach_money_rounded, isDark),
+                  _infoCard(
+                    'Price',
+                    'Rp ${book.price.toStringAsFixed(2)}',
+                    Icons.attach_money_rounded,
+                    isDark,
+                  ),
                   SizedBox(height: 12),
                   _infoCard('Book ID', book.id, Icons.tag_rounded, isDark),
 
@@ -294,7 +375,7 @@ class ModernBookDetailPage extends ConsumerWidget {
           ),
         ],
       ),
-      
+
       // Bottom Action Buttons
       bottomNavigationBar: Container(
         padding: EdgeInsets.all(20),
@@ -314,40 +395,39 @@ class ModernBookDetailPage extends ConsumerWidget {
               Expanded(
                 child: ElevatedButton.icon(
                   onPressed: () async {
-                    ref.read(cartProvider.notifier).addToCart(book);
-                    await DatabaseService.instance.addToCart(book, 1);
-                    
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Row(
-                          children: [
-                            Icon(Icons.check_circle, color: Colors.white),
-                            SizedBox(width: 12),
-                            Text('Added to cart'),
-                          ],
+                    _requireAuth(context, ref, () async {
+                      ref.read(cartProvider.notifier).addToCart(book);
+                      await DatabaseService.instance.addToCart(book, 1);
+
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Row(
+                            children: [
+                              Icon(Icons.check_circle, color: Colors.white),
+                              SizedBox(width: 12),
+                              Text('Added to cart'),
+                            ],
+                          ),
+                          backgroundColor: Colors.green,
+                          behavior: SnackBarBehavior.floating,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          action: SnackBarAction(
+                            label: 'VIEW',
+                            textColor: Colors.white,
+                            onPressed: () {
+                              Navigator.pop(context);
+                            },
+                          ),
                         ),
-                        backgroundColor: Colors.green,
-                        behavior: SnackBarBehavior.floating,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        action: SnackBarAction(
-                          label: 'VIEW',
-                          textColor: Colors.white,
-                          onPressed: () {
-                            Navigator.pop(context);
-                          },
-                        ),
-                      ),
-                    );
+                      );
+                    });
                   },
                   icon: Icon(Icons.shopping_cart_rounded, size: 22),
                   label: Text(
                     'Add to Cart',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                   ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Color(0xFF6366F1),
@@ -442,10 +522,7 @@ class ModernBookDetailPage extends ConsumerWidget {
                 SizedBox(height: 4),
                 Text(
                   value,
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),

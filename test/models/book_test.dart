@@ -78,10 +78,7 @@ void main() {
         category: 'Drama',
       );
 
-      final updated = original.copyWith(
-        title: 'Updated Title',
-        price: 30.00,
-      );
+      final updated = original.copyWith(title: 'Updated Title', price: 30.00);
 
       expect(updated.id, '3'); // Unchanged
       expect(updated.title, 'Updated Title'); // Changed
@@ -103,7 +100,7 @@ void main() {
 
       final book2 = Book(
         id: '4',
-        title: 'Different Title',  // Same ID, different details
+        title: 'Different Title', // Same ID, different details
         author: 'Different Author',
         description: 'Different Description',
         imageUrl: 'https://example.com/different.jpg',
@@ -112,7 +109,7 @@ void main() {
       );
 
       final book3 = Book(
-        id: '5',  // Different ID
+        id: '5', // Different ID
         title: 'Different Book',
         author: 'Different Author',
         description: 'Different Description',

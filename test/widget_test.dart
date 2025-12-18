@@ -16,7 +16,9 @@ void main() {
   });
 
   group('BookShelf App Basic Widget Tests', () {
-    testWidgets('Book cards should display book information', (WidgetTester tester) async {
+    testWidgets('Book cards should display book information', (
+      WidgetTester tester,
+    ) async {
       final testBook = Book(
         id: 'test1',
         title: 'Test Book Title',
@@ -47,37 +49,34 @@ void main() {
 
       // Should display book title
       expect(find.text('Test Book Title'), findsOneWidget);
-      
+
       // Should display author
       expect(find.text('Test Author Name'), findsOneWidget);
-      
+
       // Should display price
       expect(find.text('\$19.99'), findsOneWidget);
     });
 
-    testWidgets('Simple Text widget should render', (WidgetTester tester) async {
+    testWidgets('Simple Text widget should render', (
+      WidgetTester tester,
+    ) async {
       await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: Text('Hello BookShelf'),
-          ),
-        ),
+        const MaterialApp(home: Scaffold(body: Text('Hello BookShelf'))),
       );
 
       expect(find.text('Hello BookShelf'), findsOneWidget);
     });
 
-    testWidgets('Material Icons should be accessible', (WidgetTester tester) async {
+    testWidgets('Material Icons should be accessible', (
+      WidgetTester tester,
+    ) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
             appBar: AppBar(
               title: Text('Test'),
               actions: [
-                IconButton(
-                  icon: Icon(Icons.search_rounded),
-                  onPressed: () {},
-                ),
+                IconButton(icon: Icon(Icons.search_rounded), onPressed: () {}),
               ],
             ),
           ),
@@ -87,13 +86,13 @@ void main() {
       expect(find.byIcon(Icons.search_rounded), findsOneWidget);
     });
 
-    testWidgets('Book price formatting should be correct', (WidgetTester tester) async {
+    testWidgets('Book price formatting should be correct', (
+      WidgetTester tester,
+    ) async {
       const price = 19.99;
       await tester.pumpWidget(
         MaterialApp(
-          home: Scaffold(
-            body: Text('\$${price.toStringAsFixed(2)}'),
-          ),
+          home: Scaffold(body: Text('\$${price.toStringAsFixed(2)}')),
         ),
       );
 
@@ -104,34 +103,34 @@ void main() {
   group('Provider Tests', () {
     test('themeProvider should toggle theme', () {
       final container = ProviderContainer();
-      
+
       expect(container.read(themeProvider), false); // Default is light
-      
+
       container.read(themeProvider.notifier).state = true;
       expect(container.read(themeProvider), true);
-      
+
       container.dispose();
     });
 
     test('searchQueryProvider should update search query', () {
       final container = ProviderContainer();
-      
+
       expect(container.read(searchQueryProvider), '');
-      
+
       container.read(searchQueryProvider.notifier).state = 'Harry Potter';
       expect(container.read(searchQueryProvider), 'Harry Potter');
-      
+
       container.dispose();
     });
 
     test('categoryProvider should update category', () {
       final container = ProviderContainer();
-      
+
       expect(container.read(categoryProvider), 'All');
-      
+
       container.read(categoryProvider.notifier).state = 'Fiction';
       expect(container.read(categoryProvider), 'Fiction');
-      
+
       container.dispose();
     });
 
@@ -146,28 +145,28 @@ void main() {
         price: 10.0,
         category: 'Fiction',
       );
-      
+
       expect(container.read(cartProvider), isEmpty);
-      
+
       container.read(cartProvider.notifier).addToCart(book);
       expect(container.read(cartProvider).length, 1);
       expect(container.read(cartProvider)[0].book.id, '1');
-      
+
       container.dispose();
     });
 
     test('favoritesProvider should toggle favorites', () {
       final container = ProviderContainer();
       final bookId = 'test-book-id';
-      
+
       expect(container.read(favoritesProvider).contains(bookId), false);
-      
+
       container.read(favoritesProvider.notifier).toggleFavorite(bookId);
       expect(container.read(favoritesProvider).contains(bookId), true);
-      
+
       container.read(favoritesProvider.notifier).toggleFavorite(bookId);
       expect(container.read(favoritesProvider).contains(bookId), false);
-      
+
       container.dispose();
     });
 
@@ -191,14 +190,13 @@ void main() {
         price: 15.0,
         category: 'Fiction',
       );
-      
+
       container.read(cartProvider.notifier).addToCart(book1);
       container.read(cartProvider.notifier).addToCart(book2);
-      
+
       expect(container.read(cartTotalProvider), 25.0);
-      
+
       container.dispose();
     });
   });
 }
-

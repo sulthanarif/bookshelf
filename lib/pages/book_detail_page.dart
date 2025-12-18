@@ -7,13 +7,13 @@ import '../services/database_service.dart';
 
 class BookDetailPage extends ConsumerWidget {
   final Book book;
-  
+
   const BookDetailPage({Key? key, required this.book}) : super(key: key);
-  
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isFavorite = ref.watch(favoritesProvider).contains(book.id);
-    
+
     return Scaffold(
       body: CustomScrollView(
         slivers: [
@@ -29,10 +29,7 @@ class BookDetailPage extends ConsumerWidget {
                 ),
                 child: Text(
                   book.title,
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -69,9 +66,11 @@ class BookDetailPage extends ConsumerWidget {
                 ),
                 onPressed: () async {
                   if (isFavorite) {
-                    ref.read(favoritesProvider.notifier).toggleFavorite(book.id);
+                    ref
+                        .read(favoritesProvider.notifier)
+                        .toggleFavorite(book.id);
                     await DatabaseService.instance.removeFavorite(book.id);
-                    
+
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text('Removed from favorites'),
@@ -79,9 +78,11 @@ class BookDetailPage extends ConsumerWidget {
                       ),
                     );
                   } else {
-                    ref.read(favoritesProvider.notifier).toggleFavorite(book.id);
+                    ref
+                        .read(favoritesProvider.notifier)
+                        .toggleFavorite(book.id);
                     await DatabaseService.instance.addFavorite(book);
-                    
+
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text('Added to favorites'),
@@ -149,11 +150,13 @@ class BookDetailPage extends ConsumerWidget {
                               Container(
                                 padding: EdgeInsets.all(12),
                                 decoration: BoxDecoration(
-                                  color: Color(0xFF1A237E).withValues(alpha: 0.1),
+                                  color: Color(
+                                    0xFF1A237E,
+                                  ).withValues(alpha: 0.1),
                                   borderRadius: BorderRadius.circular(12),
                                 ),
                                 child: Text(
-                                  '\$${book.price.toStringAsFixed(2)}',
+                                'Rp ${book.price.toStringAsFixed(2)}',
                                   style: TextStyle(
                                     fontSize: 24,
                                     fontWeight: FontWeight.bold,
@@ -166,23 +169,22 @@ class BookDetailPage extends ConsumerWidget {
                           SizedBox(height: 16),
                           Chip(
                             label: Text(book.category),
-                            backgroundColor: Color(0xFF1A237E).withValues(alpha: 0.1),
+                            backgroundColor: Color(
+                              0xFF1A237E,
+                            ).withValues(alpha: 0.1),
                             avatar: Icon(Icons.category, size: 18),
                           ),
                         ],
                       ),
                     ),
                   ),
-                  
+
                   SizedBox(height: 24),
-                  
+
                   // Description section
                   Text(
                     'Description',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                   ),
                   SizedBox(height: 12),
                   Card(
@@ -191,34 +193,32 @@ class BookDetailPage extends ConsumerWidget {
                       padding: EdgeInsets.all(16),
                       child: Text(
                         book.description,
-                        style: TextStyle(
-                          fontSize: 16,
-                          height: 1.5,
-                        ),
+                        style: TextStyle(fontSize: 16, height: 1.5),
                       ),
                     ),
                   ),
-                  
+
                   SizedBox(height: 24),
-                  
+
                   // Action buttons
                   Row(
                     children: [
                       Expanded(
                         child: ElevatedButton.icon(
                           onPressed: () async {
-                            final confirmed = await AlertDialogs.showConfirmationDialog(
-                              context,
-                              title: 'Add to Cart',
-                              content: 'Add "${book.title}" to your cart?',
-                              confirmText: 'Add',
-                              cancelText: 'Cancel',
-                            );
-                            
+                            final confirmed =
+                                await AlertDialogs.showConfirmationDialog(
+                                  context,
+                                  title: 'Add to Cart',
+                                  content: 'Add "${book.title}" to your cart?',
+                                  confirmText: 'Add',
+                                  cancelText: 'Cancel',
+                                );
+
                             if (confirmed == true) {
                               ref.read(cartProvider.notifier).addToCart(book);
                               await DatabaseService.instance.addToCart(book, 1);
-                              
+
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
                                   content: Text('Added to cart'),
@@ -260,7 +260,10 @@ class BookDetailPage extends ConsumerWidget {
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.green,
                           foregroundColor: Colors.white,
-                          padding: EdgeInsets.symmetric(vertical: 16, horizontal: 20),
+                          padding: EdgeInsets.symmetric(
+                            vertical: 16,
+                            horizontal: 20,
+                          ),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
@@ -268,16 +271,13 @@ class BookDetailPage extends ConsumerWidget {
                       ),
                     ],
                   ),
-                  
+
                   SizedBox(height: 24),
-                  
+
                   // Related info
                   Text(
                     'Book Information',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                   ),
                   SizedBox(height: 12),
                   Card(
@@ -291,26 +291,35 @@ class BookDetailPage extends ConsumerWidget {
                         ),
                         Divider(height: 1),
                         ListTile(
-                          leading: Icon(Icons.category, color: Color(0xFF1A237E)),
+                          leading: Icon(
+                            Icons.category,
+                            color: Color(0xFF1A237E),
+                          ),
                           title: Text('Category'),
                           subtitle: Text(book.category),
                         ),
                         Divider(height: 1),
                         ListTile(
-                          leading: Icon(Icons.attach_money, color: Color(0xFF1A237E)),
+                          leading: Icon(
+                            Icons.attach_money,
+                            color: Color(0xFF1A237E),
+                          ),
                           title: Text('Price'),
-                          subtitle: Text('\$${book.price.toStringAsFixed(2)}'),
+                          subtitle: Text('Rp ${book.price.toStringAsFixed(2)}'),
                         ),
                         Divider(height: 1),
                         ListTile(
-                          leading: Icon(Icons.fingerprint, color: Color(0xFF1A237E)),
+                          leading: Icon(
+                            Icons.fingerprint,
+                            color: Color(0xFF1A237E),
+                          ),
                           title: Text('Book ID'),
                           subtitle: Text(book.id),
                         ),
                       ],
                     ),
                   ),
-                  
+
                   SizedBox(height: 100),
                 ],
               ),

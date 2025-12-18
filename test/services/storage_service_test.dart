@@ -179,7 +179,7 @@ void main() {
       test('addSearchHistory should ignore empty strings', () async {
         await storage.addSearchHistory('');
         await storage.addSearchHistory('  ');
-        
+
         final history = storage.getSearchHistory();
         expect(history.length, 0);
       });
@@ -187,7 +187,7 @@ void main() {
       test('clearSearchHistory should remove all history', () async {
         await storage.addSearchHistory('Query 1');
         await storage.addSearchHistory('Query 2');
-        
+
         expect(storage.getSearchHistory().length, 2);
 
         await storage.clearSearchHistory();
